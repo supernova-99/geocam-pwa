@@ -8,7 +8,14 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
+<!-- Volontairement désactivé sur iOS : le mode standalone (plein écran) de
+     Safari déclenche un bug WebKit connu qui casse la géolocalisation dans
+     les PWA installées ("User denied Geolocation" malgré l'autorisation).
+     Sans cette balise, iOS ouvre l'app comme un onglet Safari classique
+     (avec barre d'adresse) où la géoloc fonctionne normalement. Android
+     n'est pas concerné : il se base uniquement sur "display" dans
+     manifest.json, qui reste en "standalone". -->
+<meta name="apple-mobile-web-app-capable" content="no" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="style.css" />
