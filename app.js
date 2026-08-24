@@ -306,13 +306,43 @@
   });
 
   // ---------- Boussole ----------
+  // Rotation "déroulée" : on accumule le delta le plus court à chaque mise à
+  // jour plutôt que de repartir d'un angle 0-360° à chaque fois. Ça évite le
+  // saut visuel (ex. 359° → 0°) qui ferait faire un tour complet au cadran.
+  let compassRotation = 0; // valeur cumulée, sans wrap, utilisée pour la rotation CSS
+  let lastHeadingMod = null;
+  let angleUnit = "gon"; // "gon" (0-400, par défaut) ou "deg" (0-360), au clic
+
+  function formatHeadingValue(headingDeg) {
+    if (angleUnit === "gon") {
+      const gon = (((headingDeg * 10) / 9) % 400 + 400) % 400;
+      return Math.round(gon) + " gon";
+    }
+    return Math.round(headingDeg) + "°";
+  }
+
   function updateCompassUI(heading) {
     currentHeading = heading;
-    compassDial.style.transform = `rotate(${-heading}deg)`;
-    headingVal.textContent = Math.round(heading) + "°";
+
+    if (lastHeadingMod === null) {
+      compassRotation = heading;
+    } else {
+      let delta = heading - lastHeadingMod;
+      delta = ((delta + 180) % 360 + 360) % 360 - 180; // ramène le delta dans [-180, 180]
+      compassRotation += delta;
+    }
+    lastHeadingMod = heading;
+
+    compassDial.style.transform = `rotate(${-compassRotation}deg)`;
+    fovCone.style.transform = `rotate(${compassRotation}deg)`;
+    headingVal.textContent = formatHeadingValue(heading);
     cardinalVal.textContent = cardinalFromHeading(heading);
-    fovCone.style.transform = `rotate(${heading}deg)`;
   }
+
+  document.querySelector(".compass-col").addEventListener("click", () => {
+    angleUnit = angleUnit === "gon" ? "deg" : "gon";
+    if (currentHeading !== null) headingVal.textContent = formatHeadingValue(currentHeading);
+  });
 
   function handleOrientation(event) {
     let heading = null;
@@ -489,7 +519,7 @@
     const compassCY = margin + compassR;
     if (currentHeading !== null) {
       drawCompassOnCanvas(ctx, compassCX, compassCY, compassR, currentHeading);
-      const label = `${cardinalFromHeading(currentHeading)} ${Math.round(currentHeading)}°`;
+      const label = `${cardinalFromHeading(currentHeading)} ${formatHeadingValue(currentHeading)}`;
       ctx.font = `600 ${Math.round(compassR * 0.32)}px ui-monospace, Menlo, Consolas, monospace`;
       const textW = ctx.measureText(label).width;
       const pillW = textW + compassR * 0.6;
